@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>뭐라고? · 디자인 시스템 미리보기</title>
+<style>
+@font-face{font-family:GmarketSans;src:local("Gmarket Sans Medium"),url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2107@1.1/GmarketSansMedium.woff") format("woff");font-weight:400 500;font-display:swap}
+@font-face{font-family:GmarketSans;src:local("Gmarket Sans Bold"),url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2107@1.1/GmarketSansBold.woff") format("woff");font-weight:700 900;font-display:swap}
+:root{--bg:#fff;--ink:#171717;--muted:#a5a5a5;--line:#ededed;--soft:#f7f7f7;--soft2:#f2f2f2;--shadow:0 12px 40px rgba(0,0,0,.055);--radius-xl:28px;--radius-lg:22px;--radius-md:16px;--radius-pill:999px;--safe:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#f4f4f4;color:var(--ink);font-family:GmarketSans,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.045em}button,input,textarea{font:inherit}button{cursor:pointer}
+.app{width:min(100%,1440px);min-height:100dvh;margin:auto;background:var(--bg);position:relative;padding:0 6.5vw 112px;overflow:hidden}
+.topbar{height:76px;display:flex;align-items:center;justify-content:space-between;position:relative}
+.credit{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:-.02em;white-space:nowrap;opacity:.2;pointer-events:none;user-select:none}
+.brand{font-size:19px;font-weight:700;letter-spacing:-.07em}.brand-mark{display:inline-block;width:7px;height:7px;background:#171717;border-radius:50%;margin-left:3px;vertical-align:top}
+.menu-btn{width:44px;height:44px;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;transition:background .2s}.menu-btn:hover{background:var(--soft2)}.menu-btn svg{width:21px;height:21px;stroke:#222;stroke-width:1.8;fill:none;stroke-linecap:round}
+.screen{display:none;animation:fadeUp .35s ease}.screen.active{display:block}@keyframes fadeUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.home{max-width:920px;margin:0 auto;min-height:calc(100dvh - 190px);display:flex;flex-direction:column;align-items:center}
+.answer-stack{height:114px;width:min(100%,680px);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;overflow:hidden;position:relative;margin-top:12px;text-align:center}
+.answer-old{font-size:18px;color:#c7c7c7;line-height:1.55;animation:oldUp 4.8s ease-in-out infinite}
+.answer-current{font-size:30px;font-weight:700;line-height:1.35;margin-top:3px;animation:answerIn .55s ease both}
+@keyframes oldUp{0%,15%{opacity:0;transform:translateY(18px)}30%,62%{opacity:.55;transform:translateY(0)}100%{opacity:0;transform:translateY(-24px)}}
+@keyframes answerIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hero-area{width:min(100%,540px);height:360px;display:grid;place-items:center;position:relative;margin:2px auto 0}
+[data-puppy-hero]{width:100%;height:100%;min-height:0;background:transparent!important;overflow:visible!important;cursor:default!important}
+[data-puppy-hero] .pph-spot{display:none}
+[data-puppy-hero] .pph-stage{height:100%;width:min(100%,360px);aspect-ratio:1;max-width:100%}
+[data-puppy-hero] canvas{mask-image:none!important;-webkit-mask-image:none!important;display:block;width:100%;height:100%}
+.composer{width:min(100%,680px);height:66px;border-radius:var(--radius-pill);background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.075);display:flex;align-items:center;padding:0 17px;gap:12px;margin-top:4px}
+.composer button{border:0;background:transparent;color:#222;width:34px;height:34px;border-radius:50%;font-size:24px;display:grid;place-items:center}
+.composer input{border:0;outline:0;flex:1;min-width:0;font-size:14px;background:transparent;color:#222}.composer input::placeholder{color:#bcbcbc}
+.send{font-size:21px!important}
+.quick-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:26px auto 0}
+.quick{border:1px solid var(--line);border-radius:var(--radius-pill);padding:12px 18px;background:white;color:#333;font-size:12px;font-weight:700}
+.quick:hover,.choice:hover{background:var(--soft)}
+/* interpretation */
+.page{max-width:680px;margin:28px auto 0;padding-bottom:24px;text-align:center}
+.eyebrow{font-size:11px;color:#aaa;letter-spacing:.08em;font-weight:700}
+.page h1{font-size:30px;line-height:1.3;letter-spacing:-.065em;margin:10px 0 8px;font-weight:700;text-align:center}
+.sub{font-size:13px;color:#999;line-height:1.7;margin:0 0 26px;text-align:center}
+.panel{background:#fff;border:1px solid #eee;border-radius:var(--radius-xl);padding:24px;box-shadow:var(--shadow);text-align:center}
+.field-label{font-size:13px;font-weight:700;display:flex;justify-content:center;gap:12px;align-items:center;margin-bottom:10px}
+.field-label small{font-size:10px;color:#aaa;font-weight:400}
+textarea{text-align:left;width:100%;min-height:128px;border:0;outline:0;resize:vertical;background:var(--soft);border-radius:var(--radius-lg);padding:17px;font-size:14px;line-height:1.8;color:#222}
+textarea::placeholder{color:#bcbcbc}
+.upload-row{display:flex;justify-content:center;margin-top:12px}
+.upload-btn{border:0;background:transparent;color:#777;font-size:12px;padding:8px}
+.block{margin-top:24px}.block-title{font-size:13px;font-weight:700;margin-bottom:12px;text-align:center}
+.choices{display:flex;gap:8px;overflow:auto;padding:1px 1px 8px;scrollbar-width:none;justify-content:center}.choices::-webkit-scrollbar{display:none}
+.choice{flex:0 0 auto;border:1px solid #e9e9e9;background:white;border-radius:var(--radius-pill);padding:11px 16px;font-size:12px;color:#666}
+.choice.selected{background:#171717;color:white;border-color:#171717}
+.range-box{background:var(--soft);border-radius:var(--radius-lg);padding:17px 18px;margin-top:10px}
+.range-head{display:flex;justify-content:space-between;font-size:12px;font-weight:700}.range-head b{font-size:12px}
+input[type=range]{width:100%;accent-color:#222;margin:17px 0 7px}.range-labels{display:flex;justify-content:space-between;font-size:10px;color:#aaa}
+.primary{width:100%;border:0;border-radius:var(--radius-pill);background:#171717;color:white;padding:17px 20px;font-size:14px;font-weight:700;margin-top:22px}
+.result{display:none;margin-top:18px}.result.show{display:block}.result h3{font-size:18px;margin:0 0 10px}.result p{font-size:13px;line-height:1.8;color:#666}
+.result-card{padding:17px;border-radius:var(--radius-lg);background:var(--soft);margin-top:10px}
+.follow{margin-top:18px}.follow-input{display:flex;gap:8px;background:#fff;border:1px solid #eee;border-radius:var(--radius-pill);padding:8px 10px}.follow-input input{text-align:left;flex:1;min-width:0;border:0;outline:0;padding:0 10px;font-size:12px}.follow-input button{border:0;border-radius:50%;width:38px;height:38px;background:#171717;color:#fff}
+/* clickable transparent animation on interpretation page */
+.interpret-mascot-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;margin:-6px auto 22px;gap:7px}
+.interpret-mascot-trigger{display:grid;place-items:center;width:230px;height:220px;padding:0;border:0;background:transparent;border-radius:0;cursor:pointer;outline-offset:6px}
+.interpret-mascot-trigger video{display:block;width:100%;height:100%;object-fit:contain;background:transparent;pointer-events:none}
+.interpret-mascot-hint{font-size:10px;color:#b5b5b5;letter-spacing:-.02em}
+.interpret-mascot-trigger:focus-visible{outline:1px solid #aaa;border-radius:16px}
+@media(max-width:700px){.interpret-mascot-wrap{margin:-2px auto 18px}.interpret-mascot-trigger{width:190px;height:184px}}
+/* profile */
+.profile-grid{display:grid;grid-template-columns:1fr;gap:16px;margin:24px auto 0;max-width:560px}
+.profile-card{border:1px solid #eee;border-radius:var(--radius-xl);padding:24px;background:#fff;box-shadow:var(--shadow)}
+.profile-head{display:flex;align-items:center;justify-content:center;gap:15px;margin-bottom:22px}
+.avatar{width:58px;height:58px;border-radius:50%;background:#f4f4f4;display:grid;place-items:center;font-size:23px}
+.profile-head strong{font-size:16px}.profile-head p{font-size:11px;color:#aaa;margin:5px 0 0}
+.profile-link{display:flex;align-items:center;justify-content:center;gap:14px;padding:16px 0;border-top:1px solid #f0f0f0;font-size:13px}
+.profile-link span:last-child{font-size:11px;color:#aaa}
+.history-empty{min-height:170px;display:grid;place-items:center;text-align:center;color:#aaa;font-size:12px;line-height:1.8}
+.history-empty b{display:block;font-size:14px;color:#444;margin-bottom:5px}
+.privacy{font-size:10px;line-height:1.7;color:#aaa;margin-top:18px}
+/* bottom navigation */
+.tabbar{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,1440px);padding:12px 6.5vw calc(12px + var(--safe));background:rgba(255,255,255,.94);backdrop-filter:blur(18px);border-top:1px solid #f1f1f1}
+.tabs{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr);align-items:center}
+.tab{height:52px;border:0;background:transparent;color:#aaa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px}
+.tab svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tab.active{color:#171717;font-weight:700}.tab.home-tab .home-icon{width:35px;height:35px;border-radius:50%;background:#171717;color:#fff;display:grid;place-items:center}.tab.home-tab .home-icon svg{width:18px;height:18px;stroke:#fff;fill:none}
+.tab.home-tab.active{gap:2px}
+.toast{position:fixed;z-index:50;bottom:94px;left:50%;transform:translateX(-50%);background:#171717;color:#fff;padding:11px 17px;border-radius:var(--radius-pill);font-size:11px;opacity:0;pointer-events:none;transition:opacity .2s}.toast.show{opacity:1}
+/* menu drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);z-index:29;opacity:0;pointer-events:none;transition:opacity .25s}
+.drawer{position:fixed;z-index:30;right:0;top:0;height:100dvh;width:min(340px,88vw);background:#fff;padding:28px 25px;box-shadow:-15px 0 45px rgba(0,0,0,.08);transform:translateX(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.drawer.open{transform:none}.scrim.open{opacity:1;pointer-events:auto}
+.drawer-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:42px}.drawer-title{font-size:20px;font-weight:700}.close-btn{border:0;background:#f6f6f6;width:38px;height:38px;border-radius:50%;font-size:20px}
+.drawer-item{display:flex;align-items:center;gap:14px;padding:17px 4px;border-bottom:1px solid #f1f1f1;font-size:14px;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.drawer-item svg{width:20px;height:20px;stroke:#555;fill:none;stroke-width:1.6}
+.drawer-note{position:absolute;bottom:36px;color:#aaa;font-size:10px;line-height:1.7}
+@media(max-width:700px){.app{padding:0 22px 105px}.topbar{height:64px}.home{min-height:calc(100dvh - 168px)}.answer-stack{height:106px;margin-top:18px}.answer-current{font-size:25px}.hero-area{height:min(44vh,330px);min-height:230px}.composer{height:60px}.quick-actions{gap:7px;margin-top:18px}.quick{padding:10px 13px;font-size:11px}.page{margin-top:22px}.page h1{font-size:26px}.panel{padding:17px;border-radius:23px}.profile-grid{grid-template-columns:1fr}.profile-card{padding:20px}.tabbar{padding-left:20px;padding-right:20px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Chat service + profile settings */
+.home{padding-bottom:100px}
+.answer-stack{cursor:pointer;user-select:none}
+.answer-stack:focus-visible{outline:1px solid #bbb;outline-offset:8px;border-radius:14px}
+.answer-old{font-size:15px;opacity:.2;animation:none;line-height:1.45;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.answer-current{max-width:100%;padding:0 12px}
+.composer{position:fixed;z-index:18;left:50%;transform:translateX(-50%);bottom:calc(88px + var(--safe));margin:0;width:min(680px,calc(100% - 44px));border:1px solid #eee}
+.tabbar{z-index:20}
+.home .quick-actions{margin-top:20px}
+.chat-sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:60;display:none;align-items:flex-end;justify-content:center;padding:16px}
+.chat-sheet-backdrop.open{display:flex}
+.chat-sheet{width:min(720px,100%);max-height:min(78dvh,760px);background:#fff;border-radius:26px;padding:20px;display:flex;flex-direction:column;box-shadow:0 20px 70px rgba(0,0,0,.18)}
+.chat-sheet-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #eee}
+.chat-sheet-head strong{font-size:16px}
+.chat-sheet-close{border:0;background:#f5f5f5;border-radius:50%;width:36px;height:36px;font-size:20px}
+.chat-history-list{overflow:auto;padding:14px 2px;display:flex;flex-direction:column;gap:12px}
+.chat-row{max-width:86%;padding:12px 15px;border-radius:18px;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-row.user{align-self:flex-end;background:#171717;color:#fff;border-bottom-right-radius:6px}
+.chat-row.assistant{align-self:flex-start;background:#f5f5f5;color:#222;border-bottom-left-radius:6px}
+.chat-row time{display:block;font-size:9px;opacity:.55;margin-top:5px}
+.chat-empty{padding:50px 12px;text-align:center;color:#aaa;font-size:12px;line-height:1.8}
+.profile-edit{display:flex;flex-direction:column;align-items:center;gap:14px}
+.profile-avatar{width:92px;height:92px;border-radius:50%;background:#f5f5f5;display:grid;place-items:center;overflow:hidden;border:1px solid #eee;font-size:32px;color:#777}
+.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.secondary-btn{border:1px solid #e9e9e9;background:#fff;border-radius:999px;padding:10px 15px;font-size:11px;color:#555}
+.profile-input{width:min(100%,360px);height:48px;border:1px solid #e9e9e9;border-radius:14px;padding:0 14px;outline:none;text-align:center;font-size:13px}
+.profile-input:focus{border-color:#777}
+.profile-save{border:0;background:#171717;color:#fff;border-radius:999px;padding:13px 28px;font-size:12px}
+.profile-status{font-size:11px;color:#999;min-height:16px}
+.profile-link button{border:0;background:none;color:inherit;font:inherit;padding:0}
+.profile-link .danger{color:#a44}
+@media(max-width:700px){
+ .composer{bottom:calc(82px + var(--safe));width:calc(100% - 32px)}
+ .home{padding-bottom:90px}
+ .answer-stack{height:104px}
+ .chat-sheet-backdrop{padding:8px}
+ .chat-sheet{max-height:84dvh;border-radius:22px;padding:16px}
+}
+
+/* Home layout: greeting → puppy → composer (placement follows the reference) */
+.home{justify-content:center;padding-bottom:0;min-height:calc(100dvh - 76px - 112px)}
+.answer-stack{width:min(100%,480px);height:auto;min-height:92px;margin:0 0 6px;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit}
+.answer-old{font-size:17px;opacity:1;color:#cfcfcf;max-width:100%}
+.answer-old:empty{display:none}
+.answer-current{font-size:26px}
+.hero-area{--puppy:clamp(170px,30dvh,250px);width:var(--puppy);height:var(--puppy);margin:0 auto 10px;flex:none}
+[data-puppy-hero] .pph-stage{width:100%;height:100%;perspective:900px}
+.composer{position:static;left:auto;bottom:auto;transform:none;width:min(100%,500px);height:68px;margin:14px auto 0;padding:0 20px}
+.composer input{font-size:15px}
+.drawer:not(.open){box-shadow:none}
+.home .quick-actions{margin-top:18px}
+@media(max-width:700px){
+ .home{padding-bottom:0;min-height:calc(100dvh - 64px - 105px)}
+ .answer-stack{min-height:84px}
+ .answer-current{font-size:24px}
+ .hero-area{--puppy:clamp(150px,27dvh,210px);height:var(--puppy);min-height:0}
+ .composer{position:static;bottom:auto;width:min(100%,460px);height:64px;margin-top:12px;padding:0 18px}
+}
+.brand{display:flex;align-items:center}
+.brand img{display:block;height:18px;width:auto}
+@media(max-width:380px){.brand img{height:17px}.credit{font-size:10px}}
+</style></head>
+<body>
+<div class="app">
+<header class="topbar"><div class="brand"><img src="assets/mworago-logo.png" alt="뭐라고?" width="400" height="99"></div>
+<div class="credit">2026 UX UI 디자인 2025352017 송수빈</div>
+<button class="menu-btn" id="openMenu" aria-label="메뉴 열기"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></header>
+<section class="screen active" id="home">
+<div class="home">
+<button class="answer-stack" id="openChatHistory" type="button" aria-label="지난 채팅 전체 보기"><div class="answer-old" id="answerPrevious" aria-hidden="true"></div><div class="answer-current" id="answerCurrent">무슨 일이 있었어?</div></button>
+<div class="hero-area"><div data-puppy-hero data-scope="window" data-glow="off" data-sheet="assets/puppy-spritesheet-150f-transparent.png"></div></div>
+<div class="composer" role="form" aria-label="채팅 입력"><button id="addPrompt" aria-label="첨부" type="button">＋</button><input id="homePrompt" placeholder="무슨 이야기를 해볼까?" autocomplete="off"><button class="send" id="sendPrompt" aria-label="보내기" type="button">↑</button></div>
+<div class="quick-actions"><button class="quick" data-shortcut="interpret">친구 말 해석</button><button class="quick" data-shortcut="interpret">말투가 신경 쓰여</button><button class="quick" data-shortcut="interpret">답장 고민</button></div>
+</div></section>
+<section class="screen" id="interpret"><div class="page">
+<div class="eyebrow">LET'S TALK</div><h1>어떤 말이 마음에 걸렸어?</h1><p class="sub">대화 내용을 적어 줘. 같이 천천히 살펴볼게.</p>
+<div class="interpret-mascot-wrap">
+<button class="interpret-mascot-trigger" id="interpretMascot" type="button" aria-label="캐릭터 애니메이션 재생">
+<video id="interpretMascotVideo" muted playsinline preload="auto">
+<source src="assets/puppy-glass-transparent.webm" type="video/webm">
+</video>
+</button>
+<div class="interpret-mascot-hint">캐릭터를 클릭하면 움직여</div>
+</div>
+<div class="panel">
+<div class="field-label">대화 내용 <small>상황을 자세히 적을수록 좋아</small></div>
+<textarea id="conversation" placeholder="예: 친구가 '너 요즘 바쁘네?'라고 했는데 어떤 의미인지 모르겠어."></textarea>
+<div class="upload-row"><button class="upload-btn">▧ 대화 이미지에서 글자 가져오기</button></div>
+<div class="block"><div class="block-title">누구와 나눈 대화야?</div><div class="choices" id="relationChoices"><button class="choice selected">친구</button><button class="choice">썸·연인</button><button class="choice">가족</button><button class="choice">직장 동료</button><button class="choice">선후배</button><button class="choice">잘 모르겠어</button></div></div>
+<div class="block"><div class="block-title">그 말을 들었을 때 마음은 어땠어?</div><div class="range-box"><div class="range-head"><span>마음에 걸린 정도</span><b id="moodValue">보통</b></div><input type="range" min="0" max="100" value="50" id="moodRange"><div class="range-labels"><span>괜찮았어</span><span>많이 신경 쓰여</span></div></div></div>
+<div class="block"><div class="block-title">어떤 부분이 가장 궁금해?</div><div class="range-box"><div class="range-head"><span>해석하고 싶은 초점</span><b id="focusValue">말의 의도</b></div><input type="range" min="0" max="100" value="50" id="focusRange"><div class="range-labels"><span>말투와 감정</span><span>앞으로의 관계</span></div></div></div>
+<button class="primary" id="analyzeBtn">함께 해석하기　→</button>
+<div class="result" id="result"><h3>대화에서 읽을 수 있는 가능성</h3><p>상대의 마음을 단정하기보다, 표현과 상황에서 생각해 볼 수 있는 해석을 정리해 볼게.</p><div class="result-card"><b>가능성 1 · 가벼운 안부일 수 있어</b><p>최근 상황을 궁금해하며 대화를 이어가려는 표현일 수 있어.</p></div><div class="result-card"><b>가능성 2 · 서운함을 표현했을 수 있어</b><p>맥락에 따라 조금 아쉬운 마음이 담겼을 가능성도 있어.</p></div><div class="follow"><div class="field-label">더 궁금한 점 이어서 물어보기</div><div class="follow-input"><input placeholder="궁금한 점을 이어서 물어봐…"><button>↑</button></div></div></div>
+</div></div></section>
+<section class="screen" id="profile"><div class="page">
+<div class="eyebrow">MY SPACE</div><h1>나의 공간</h1><p class="sub">나에게 맞는 대화 경험을 만들어 봐.</p>
+<div class="profile-grid">
+<div class="profile-card">
+  <div class="profile-edit">
+    <div class="profile-avatar" id="profileAvatarPreview" aria-label="프로필 이미지">☺</div>
+    <input type="file" id="profileImageInput" accept="image/*" hidden>
+    <div class="profile-actions">
+      <button class="secondary-btn" id="chooseProfileImage" type="button">프로필 사진 선택</button>
+      <button class="secondary-btn" id="removeProfileImage" type="button">기본 이미지로</button>
+    </div>
+    <label class="field-label" for="nicknameInput">닉네임</label>
+    <input class="profile-input" id="nicknameInput" maxlength="20" placeholder="사용할 닉네임을 입력해 줘">
+    <button class="profile-save" id="saveProfile" type="button">프로필 저장</button>
+    <div class="profile-status" id="profileStatus" role="status"></div>
+  </div>
+  <div class="profile-link"><span>나의 대화 기록</span><button id="openProfileHistory" type="button">기록 보기　›</button></div>
+  <div class="profile-link"><span>캐릭터 설정</span><span>준비 중</span></div>
+  <div class="profile-link"><span>개인정보 및 기록 관리</span><button id="clearAllData" class="danger" type="button">기록 초기화　›</button></div>
+  <p class="privacy">프로필과 대화 기록은 현재 브라우저의 로컬 저장소에 보관돼. 다른 기기와 자동 동기화되지는 않아.</p>
+</div>
+<div class="profile-card">
+  <div class="field-label">최근 대화 <small id="historyCount">0개</small></div>
+  <div class="history-empty" id="profileRecent"><div><b>아직 저장된 기록이 없어.</b>홈에서 첫 대화를 시작해 줘.</div></div>
+  <button class="primary" style="margin-top:0" data-shortcut="interpret" type="button">대화 해석하기　→</button>
+</div>
+</div></div></section>
+<nav class="tabbar" aria-label="주요 메뉴"><div class="tabs">
+<button class="tab" data-go="interpret"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7l-3 2z"/><path d="M8 8h8M8 12h5"/></svg><span>해석</span></button>
+<button class="tab home-tab active" data-go="home"><span class="home-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span>홈</span></button>
+<button class="tab" data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg><span>프로필</span></button>
+</div></nav>
+<div class="scrim" id="scrim"></div><aside class="drawer" id="drawer"><div class="drawer-top"><div class="drawer-title">메뉴</div><button class="close-btn" id="closeMenu">×</button></div>
+<button class="drawer-item" data-go="home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg>홈</button>
+<button class="drawer-item" data-go="interpret"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H18v14H7l-3 2z"/></svg>대화 해석</button>
+<button class="drawer-item" data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>프로필</button>
+<div class="drawer-note">뭐라고? · 마음을 함께 살펴보는 대화</div></aside>
+<div class="chat-sheet-backdrop" id="chatHistoryBackdrop" role="dialog" aria-modal="true" aria-labelledby="chatHistoryTitle">
+  <div class="chat-sheet">
+    <div class="chat-sheet-head"><strong id="chatHistoryTitle">지난 대화</strong><button class="chat-sheet-close" id="closeChatHistory" type="button" aria-label="닫기">×</button></div>
+    <div class="chat-history-list" id="chatHistoryList"><div class="chat-empty">아직 대화가 없어.</div></div>
+  </div>
+</div>
+<div class="toast" id="toast">저장했어</div>
+</div>
+<script src="assets/puppy-hero.js" defer></script>
+<script>
+const screens=['home','interpret','profile'];
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.go===id));closeDrawer();window.scrollTo({top:0,behavior:'smooth'});}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+document.querySelectorAll('[data-shortcut]').forEach(b=>b.addEventListener('click',()=>go('interpret')));
+const drawer=document.querySelector('#drawer'),scrim=document.querySelector('#scrim');
+function openDrawer(){drawer.classList.add('open');scrim.classList.add('open')}
+function closeDrawer(){drawer.classList.remove('open');scrim.classList.remove('open')}
+document.querySelector('#openMenu').onclick=openDrawer;document.querySelector('#closeMenu').onclick=closeDrawer;scrim.onclick=closeDrawer;
+document.querySelector('#analyzeBtn').onclick=()=>document.querySelector('#result').classList.add('show');
+const mascotButton=document.querySelector('#interpretMascot');
+const mascotVideo=document.querySelector('#interpretMascotVideo');
+mascotButton.addEventListener('click',async()=>{
+  try{
+    if(mascotVideo.ended) mascotVideo.currentTime=0;
+    if(mascotVideo.paused){await mascotVideo.play();}
+    else{mascotVideo.pause();}
+  }catch(err){console.warn('캐릭터 애니메이션 재생을 시작하지 못했어.',err);}
+});
+mascotVideo.addEventListener('ended',()=>{mascotVideo.currentTime=0;mascotVideo.pause();});
+document.querySelectorAll('.choice').forEach(c=>c.onclick=()=>{document.querySelectorAll('.choice').forEach(x=>x.classList.remove('selected'));c.classList.add('selected')});
+document.querySelector('#moodRange').oninput=e=>document.querySelector('#moodValue').textContent=e.target.value<34?'괜찮았어':e.target.value<68?'보통':'많이 신경 쓰여';
+document.querySelector('#focusRange').oninput=e=>document.querySelector('#focusValue').textContent=e.target.value<34?'말투와 감정':e.target.value<68?'말의 의도':'앞으로의 관계';
+
+/* Local chat history and profile settings.
+   AI endpoint is intentionally not guessed: configure window.MWORAGO_CHAT_ENDPOINT
+   in the hosting app/server when the actual backend route is available. */
+const MW_STORE_KEY='mworago_chat_history_v1';
+const MW_PROFILE_KEY='mworago_profile_v1';
+const readJSON=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+const writeJSON=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
+let mwMessages=readJSON(MW_STORE_KEY,[]);
+let mwProfile=readJSON(MW_PROFILE_KEY,{nickname:'',avatar:''});
+const homePrompt=document.querySelector('#homePrompt');
+const answerCurrent=document.querySelector('#answerCurrent');
+const answerPrevious=document.querySelector('#answerPrevious');
+const historyBackdrop=document.querySelector('#chatHistoryBackdrop');
+const historyList=document.querySelector('#chatHistoryList');
+function escHTML(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function latestAssistant(){return [...mwMessages].reverse().find(m=>m.role==='assistant'&&m.content);}
+function renderAnswerStack(){
+ const last=latestAssistant();
+ const prev=[...mwMessages].filter(m=>m.role==='assistant'&&m.content);
+ answerCurrent.textContent=last?.content||'무슨 일이 있었어?';
+ answerPrevious.textContent=prev.length>1?prev[prev.length-2].content:'';
+}
+function renderHistory(){
+ if(!mwMessages.length){historyList.innerHTML='<div class="chat-empty">아직 대화가 없어.<br>아래 입력창에서 첫 이야기를 시작해 줘.</div>';return;}
+ historyList.innerHTML=mwMessages.map(m=>`<div class="chat-row ${m.role==='user'?'user':'assistant'}">${escHTML(m.content)}<time>${new Date(m.time||Date.now()).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time></div>`).join('');
+ historyList.scrollTop=historyList.scrollHeight;
+}
+function openHistory(){renderHistory();historyBackdrop.classList.add('open');}
+function closeHistory(){historyBackdrop.classList.remove('open');}
+document.querySelector('#openChatHistory').addEventListener('click',openHistory);
+document.querySelector('#closeChatHistory').addEventListener('click',closeHistory);
+historyBackdrop.addEventListener('click',e=>{if(e.target===historyBackdrop)closeHistory();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeHistory();}});
+async function sendChat(){
+ const text=homePrompt.value.trim();if(!text)return;
+ homePrompt.value='';
+ const userMessage={role:'user',content:text,time:Date.now()};
+ mwMessages.push(userMessage);writeJSON(MW_STORE_KEY,mwMessages);renderAnswerStack();
+ answerCurrent.textContent='이야기를 듣고 있어…';
+ const endpoint=window.MWORAGO_CHAT_ENDPOINT;
+ if(!endpoint){
+   mwMessages.push({role:'assistant',content:'메시지는 저장했어. 실제 AI 답변을 받으려면 기존 서버의 채팅 API 주소를 연결해야 해.',time:Date.now(),localNotice:true});
+   writeJSON(MW_STORE_KEY,mwMessages);renderAnswerStack();renderProfileHistory();
+   return;
+ }
+ try{
+   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,history:mwMessages.filter(m=>!m.localNotice).map(m=>({role:m.role,content:m.content})),profile:{nickname:mwProfile.nickname}})});
+   if(!response.ok)throw new Error(`HTTP ${response.status}`);
+   const data=await response.json();
+   const reply=data.reply??data.answer??data.content??data.message??data.response;
+   if(typeof reply!=='string'||!reply.trim())throw new Error('응답 데이터에서 답변 텍스트를 찾지 못했어.');
+   mwMessages.push({role:'assistant',content:reply.trim(),time:Date.now()});
+   writeJSON(MW_STORE_KEY,mwMessages);renderAnswerStack();
+ }catch(err){
+   mwMessages.push({role:'assistant',content:'지금은 답변을 가져오지 못했어. 잠시 후 다시 시도해 줘.',time:Date.now(),error:true});
+   writeJSON(MW_STORE_KEY,mwMessages);renderAnswerStack();
+   console.error('Chat API error:',err);
+ }
+ renderProfileHistory();
+}
+document.querySelector('#sendPrompt').addEventListener('click',sendChat);
+homePrompt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}});
+document.querySelector('#addPrompt').addEventListener('click',()=>{homePrompt.focus();});
+document.querySelectorAll('[data-shortcut="interpret"]').forEach(b=>b.addEventListener('click',()=>go('interpret')));
+function renderProfile(){
+ const preview=document.querySelector('#profileAvatarPreview');
+ preview.innerHTML=mwProfile.avatar?`<img src="${mwProfile.avatar}" alt="프로필 이미지">`:'☺';
+ document.querySelector('#nicknameInput').value=mwProfile.nickname||'';
+}
+function renderProfileHistory(){
+ const count=mwMessages.filter(m=>m.role==='user').length;
+ document.querySelector('#historyCount').textContent=count+'개';
+ const target=document.querySelector('#profileRecent');
+ const latest=[...mwMessages].reverse().find(m=>m.role==='user');
+ target.innerHTML=latest?`<div><b>${escHTML(latest.content.slice(0,70))}</b>최근 대화가 저장되어 있어.</div>`:'<div><b>아직 저장된 기록이 없어.</b>홈에서 첫 대화를 시작해 줘.</div>';
+}
+document.querySelector('#chooseProfileImage').addEventListener('click',()=>document.querySelector('#profileImageInput').click());
+document.querySelector('#profileImageInput').addEventListener('change',e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ if(!file.type.startsWith('image/'))return;
+ if(file.size>3*1024*1024){document.querySelector('#profileStatus').textContent='이미지는 3MB 이하로 선택해 줘.';return;}
+ const reader=new FileReader();reader.onload=()=>{mwProfile.avatar=reader.result;renderProfile();document.querySelector('#profileStatus').textContent='이미지를 선택했어. 저장을 눌러 적용해 줘.';};reader.readAsDataURL(file);
+});
+document.querySelector('#removeProfileImage').addEventListener('click',()=>{mwProfile.avatar='';renderProfile();});
+document.querySelector('#saveProfile').addEventListener('click',()=>{
+ mwProfile.nickname=document.querySelector('#nicknameInput').value.trim();
+ writeJSON(MW_PROFILE_KEY,mwProfile);renderProfile();
+ document.querySelector('#profileStatus').textContent='프로필을 저장했어.';
+});
+document.querySelector('#openProfileHistory').addEventListener('click',()=>{openHistory();});
+document.querySelector('#clearAllData').addEventListener('click',()=>{
+ if(!confirm('이 브라우저에 저장된 대화 기록과 프로필을 모두 초기화할까?'))return;
+ localStorage.removeItem(MW_STORE_KEY);localStorage.removeItem(MW_PROFILE_KEY);
+ mwMessages=[];mwProfile={nickname:'',avatar:''};renderAnswerStack();renderProfile();renderProfileHistory();
+ document.querySelector('#profileStatus').textContent='저장된 정보를 초기화했어.';
+});
+renderAnswerStack();renderProfile();renderProfileHistory();
+
+</script>
+</body></html>
