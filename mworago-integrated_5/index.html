@@ -296,7 +296,7 @@ async function sendChat(){
  const userMessage={role:'user',content:text,time:Date.now()};
  mwMessages.push(userMessage);writeJSON(MW_STORE_KEY,mwMessages);renderAnswerStack();
  answerCurrent.textContent='이야기를 듣고 있어…';
- const endpoint=window.MWORAGO_CHAT_ENDPOINT;
+const endpoint='/api/chat';
  if(!endpoint){
    mwMessages.push({role:'assistant',content:'메시지는 저장했어. 실제 AI 답변을 받으려면 기존 서버의 채팅 API 주소를 연결해야 해.',time:Date.now(),localNotice:true});
    writeJSON(MW_STORE_KEY,mwMessages);renderAnswerStack();renderProfileHistory();
