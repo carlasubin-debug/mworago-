@@ -296,6 +296,75 @@ async function sendChat() {
 
   homePrompt.value = '';
 
+  mwMessages.push({
+    role: 'user',
+    content: text,
+    time: Date.now()
+  });
+
+  writeJSON(MW_STORE_KEY, mwMessages);
+  renderAnswerStack();
+
+  answerCurrent.textContent = '답변을 생성하고 있어…';
+
+  try {
+    const messages = mwMessages
+      .filter(m => !m.localNotice && !m.error)
+      .map(m => ({
+        role: m.role,
+        content: m.content
+      }));
+
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ messages })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || `HTTP ${response.status}`);
+    }
+
+    const reply = data.reply;
+
+    if (typeof reply !== 'string' || !reply.trim()) {
+      throw new Error('AI 답변이 비어 있습니다.');
+    }
+
+    mwMessages.push({
+      role: 'assistant',
+      content: reply.trim(),
+      time: Date.now()
+    });
+
+    writeJSON(MW_STORE_KEY, mwMessages);
+    renderAnswerStack();
+
+  } catch (err) {
+    console.error('Chat API error:', err);
+
+    mwMessages.push({
+      role: 'assistant',
+      content: '답변을 가져오지 못했어. 잠시 후 다시 시도해 줘.',
+      time: Date.now(),
+      error: true
+    });
+
+    writeJSON(MW_STORE_KEY, mwMessages);
+    renderAnswerStack();
+  }
+
+  renderProfileHistory();
+}
+  const text = homePrompt.value.trim();
+  if (!text) return;
+
+  homePrompt.value = '';
+
   const userMessage = {
     role: 'user',
     content: text,
