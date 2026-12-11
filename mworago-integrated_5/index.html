@@ -303,7 +303,20 @@ const endpoint='/api/chat';
    return;
  }
  try{
-   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,history:mwMessages.filter(m=>!m.localNotice).map(m=>({role:m.role,content:m.content})),profile:{nickname:mwProfile.nickname}})});
+   const response = await fetch('/api/chat', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    messages: mwMessages
+      .filter(m => !m.localNotice && !m.error)
+      .map(m => ({
+        role: m.role,
+        content: m.content
+      }))
+  })
+});
    if(!response.ok)throw new Error(`HTTP ${response.status}`);
    const data=await response.json();
    const reply=data.reply??data.answer??data.content??data.message??data.response;
