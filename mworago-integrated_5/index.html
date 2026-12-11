@@ -290,7 +290,76 @@ document.querySelector('#openChatHistory').addEventListener('click',openHistory)
 document.querySelector('#closeChatHistory').addEventListener('click',closeHistory);
 historyBackdrop.addEventListener('click',e=>{if(e.target===historyBackdrop)closeHistory();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeHistory();}});
-async function sendChat(){
+async function sendChat() {
+  const text = homePrompt.value.trim();
+  if (!text) return;
+
+  homePrompt.value = '';
+
+  const userMessage = {
+    role: 'user',
+    content: text,
+    time: Date.now()
+  };
+
+  mwMessages.push(userMessage);
+  writeJSON(MW_STORE_KEY, mwMessages);
+
+  answerCurrent.textContent = '이야기를 듣고 있어…';
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        messages: mwMessages
+          .filter(m => !m.localNotice && !m.error)
+          .map(m => ({
+            role: m.role,
+            content: m.content
+          }))
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || `HTTP ${response.status}`);
+    }
+
+    const reply = data.reply;
+
+    if (typeof reply !== 'string' || !reply.trim()) {
+      throw new Error('AI 답변이 비어 있어.');
+    }
+
+    mwMessages.push({
+      role: 'assistant',
+      content: reply.trim(),
+      time: Date.now()
+    });
+
+    writeJSON(MW_STORE_KEY, mwMessages);
+    renderAnswerStack();
+
+  } catch (err) {
+    console.error('CLOVA 채팅 오류:', err);
+
+    mwMessages.push({
+      role: 'assistant',
+      content: '답변을 가져오지 못했어. 잠시 후 다시 시도해 줘.',
+      time: Date.now(),
+      error: true
+    });
+
+    writeJSON(MW_STORE_KEY, mwMessages);
+    renderAnswerStack();
+  }
+
+  renderProfileHistory();
+}
  const text=homePrompt.value.trim();if(!text)return;
  homePrompt.value='';
  const userMessage={role:'user',content:text,time:Date.now()};
