@@ -214,7 +214,6 @@ html{-webkit-overflow-scrolling:touch}
 /* ===== 채팅 UX: 답변 자동 크기 · 입력창 확장 · 지난 대화 · 설정 ===== */
 :root{--ts:1}
 .answer-stack{position:relative;overflow:hidden;height:auto;min-height:92px;justify-content:flex-end}
-.answer-stack.has-old{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34px);mask-image:linear-gradient(to bottom,transparent 0,#000 34px)}
 .answer-old{font-size:calc(16px*var(--ts,1));color:#bdbdbd;line-height:1.45;opacity:1;max-width:92%;margin-bottom:4px}
 .answer-current{animation:none;font-size:calc(26px*var(--ts,1));line-height:1.38;overflow-y:auto;transition:font-size .55s var(--ease-out),color .3s ease;word-break:keep-all;overflow-wrap:anywhere}
 .answer-current.thinking{color:#b5b5b5;animation:thinkPulse 1.6s ease-in-out infinite}
@@ -273,6 +272,16 @@ html{-webkit-overflow-scrolling:touch}
 .an-better small{font-size:calc(10px*var(--ts,1));color:#aaa}
 .an-better p{margin:3px 0 0;font-size:calc(13px*var(--ts,1));line-height:1.7;color:#222}
 .an-hint{padding:15px 17px;border-radius:var(--radius-lg);border:1px dashed #e2e2e2;color:#999;font-size:calc(12px*var(--ts,1));line-height:1.75}
+
+/* 해석할 말 선택 · 해석한 말 */
+.speaker-block{margin:0 0 22px}
+.speaker-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:999px;background:var(--soft);margin-top:10px}
+.speaker-seg .seg{border:0;background:transparent;border-radius:999px;padding:13px 8px;font-size:calc(13px*var(--ts,1));font-weight:700;color:#8a8a8a;transition:background .3s var(--ease-out),color .3s ease}
+.speaker-seg .seg.selected{background:#171717;color:#fff}
+.speaker-note{margin:10px 0 0;font-size:calc(11px*var(--ts,1));line-height:1.6;color:#aaa}
+.an-words{text-align:center;padding:4px 6px 2px}
+.an-eyebrow{font-size:calc(11px*var(--ts,1));letter-spacing:.14em;color:#aaa;margin-bottom:12px}
+.an-quote{font-weight:700;line-height:1.5;letter-spacing:-.04em;color:#171717;word-break:keep-all;overflow-wrap:anywhere}
 </style></head>
 <body>
 <div class="app">
@@ -297,11 +306,12 @@ html{-webkit-overflow-scrolling:touch}
 <div class="interpret-mascot-hint">캐릭터를 클릭하면 움직여</div>
 </div>
 <div class="panel">
+<div class="block speaker-block"><div class="block-title">누구의 말을 해석할까?</div><div class="speaker-seg" id="speakerSeg" role="radiogroup" aria-label="해석할 말"><button class="seg selected" type="button" role="radio" aria-checked="true" data-speaker="heard">내가 들은 말</button><button class="seg" type="button" role="radio" aria-checked="false" data-speaker="said">내가 한 말</button></div><p class="speaker-note" id="speakerNote">상대가 한 말의 뜻을 풀어 주고, 답장도 추천해 줄게.</p></div>
 <div class="field-label">대화 내용 <small>상황을 자세히 적을수록 좋아</small></div>
 <textarea id="conversation" placeholder="예: 친구가 '너 요즘 바쁘네?'라고 했는데 어떤 의미인지 모르겠어."></textarea>
 <div class="upload-row"><button class="upload-btn" id="uploadBtn" type="button">▧ 대화 이미지에서 글자 가져오기</button></div>
 <div class="block"><div class="block-title">누구와 나눈 대화야?</div><div class="choices" id="relationChoices"><button class="choice selected">친구</button><button class="choice">썸·연인</button><button class="choice">가족</button><button class="choice">직장 동료</button><button class="choice">선후배</button><button class="choice">잘 모르겠어</button></div></div>
-<div class="block"><div class="block-title">그 말을 들었을 때 마음은 어땠어?</div><div class="range-box"><div class="range-head"><span>마음에 걸린 정도</span><b id="moodValue">보통</b></div><input type="range" min="0" max="100" value="50" id="moodRange"><div class="range-labels"><span>괜찮았어</span><span>많이 신경 쓰여</span></div></div></div>
+<div class="block"><div class="block-title" id="moodTitle">그 말을 들었을 때 마음은 어땠어?</div><div class="range-box"><div class="range-head"><span>마음에 걸린 정도</span><b id="moodValue">보통</b></div><input type="range" min="0" max="100" value="50" id="moodRange"><div class="range-labels"><span>괜찮았어</span><span>많이 신경 쓰여</span></div></div></div>
 <div class="block"><div class="block-title">어떤 부분이 가장 궁금해?</div><div class="range-box"><div class="range-head"><span>해석하고 싶은 초점</span><b id="focusValue">말의 의도</b></div><input type="range" min="0" max="100" value="50" id="focusRange"><div class="range-labels"><span>말투와 감정</span><span>앞으로의 관계</span></div></div></div>
 <button class="primary" id="analyzeBtn">함께 해석하기　→</button>
 </div></div></section>
@@ -376,7 +386,7 @@ html{-webkit-overflow-scrolling:touch}
 <input type="file" id="imageInput" accept="image/*" hidden>
 <script>
 const screens=['home','interpret','profile'];
-function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.go===(id==='analysis'?'interpret':id)));closeDrawer();window.scrollTo({top:0,behavior:'smooth'});if(id!=='analysis'&&window.__anStop)window.__anStop();}
+function go(id){const __prev=(document.querySelector('.screen.active')||{}).id;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.go===(id==='analysis'?'interpret':id)));closeDrawer();window.scrollTo({top:0,behavior:'smooth'});if(id!=='analysis'&&window.__anStop)window.__anStop();if(id==='home'&&__prev!=='home'&&window.__homeEnter)window.__homeEnter();}
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 document.querySelectorAll('[data-shortcut]').forEach(b=>b.addEventListener('click',()=>go('interpret')));
 const drawer=document.querySelector('#drawer'),scrim=document.querySelector('#scrim');
@@ -453,8 +463,8 @@ function setAnswer({current,old='',thinking=false,animate=true}){
   answerStack.classList.toggle('has-old',!!old);
   if(!fx){void answerCurrent.offsetHeight;answerCurrent.style.transition='';return;}
   if(ghost){const g=document.createElement('div');g.className='answer-old answer-ghost';g.textContent=ghost.text;g.style.cssText=`top:${ghost.top}px;left:${ghost.left}px;width:${ghost.width}px`;answerStack.appendChild(g);
-    g.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-38px)'}],{duration:900,easing:MW_EASE,fill:'forwards'}).onfinish=()=>g.remove();}
-  if(old&&old!==prevOld)answerPrevious.animate([{opacity:0,transform:'translateY(20px)'},{opacity:1,transform:'none'}],{duration:700,easing:MW_EASE});
+    g.animate([{transform:'none'},{transform:'translateY(-52px)'}],{duration:900,easing:MW_EASE,fill:'forwards'}).onfinish=()=>g.remove();}   // 색은 그대로, 위로 올라가며 칸 밖으로 나간다
+  if(old&&old!==prevOld)answerPrevious.animate([{opacity:0,transform:'translateY(22px)'},{opacity:1,offset:.4,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:760,easing:MW_EASE});
   if(current!==prevCur)answerCurrent.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:650,easing:MW_EASE});
 }
 function latestAssistant(){return [...mwMessages].reverse().find(m=>m.role==='assistant'&&m.content);}
@@ -462,6 +472,11 @@ function renderAnswerStack(){
   const prev=mwMessages.filter(m=>m.role==='assistant'&&m.content);
   setAnswer({current:prev.length?prev[prev.length-1].content:'무슨 일이 있었어?',old:prev.length>1?prev[prev.length-2].content:'',animate:false});
 }
+const MW_GREETINGS=['오늘은 어떤 이야기를 나눠볼까?','마음에 걸리는 말이 있어?','편하게 말해 줘, 듣고 있어.','누가 무슨 말을 했는지 알려 줄래?','답장이 고민될 땐 같이 생각해 보자.','오늘 하루는 어땠어?','말투가 신경 쓰였던 순간이 있었어?'];
+let lastGreeting='';
+function pickGreeting(){const pool=MW_GREETINGS.filter(g=>g!==lastGreeting&&g!==answerCurrent.textContent);lastGreeting=pool[Math.floor(Math.random()*pool.length)];return lastGreeting;}
+function showGreeting(animate){setAnswer({current:pickGreeting(),old:'',animate});}   // 지난 답변은 "지난 대화"에서 볼 수 있다
+window.__homeEnter=()=>{if(!chatPending)showGreeting(false);};
 let rzTimer;addEventListener('resize',()=>{clearTimeout(rzTimer);rzTimer=setTimeout(()=>{answerCurrent.style.fontSize=fitAnswer(answerCurrent.textContent)+'px';},120);});
 
 /* ---- 지난 대화: 복사 · 편집(수정 후 다시 보내기) · 내 말 해석 · 공유 ---- */
@@ -499,7 +514,7 @@ historyList.addEventListener('click',e=>{
     mwMessages=mwMessages.slice(0,i);writeJSON(MW_STORE_KEY,mwMessages);renderAnswerStack();sendText(v);   // 편집한 말 이후의 대화는 지우고 새로 답을 받는다
   }
   else if(act==='interpret'){   // 해석 창으로 옮겨서 내 말 해석 + 답장 추천을 받는다
-    document.querySelector('#conversation').value='나: '+m.content;closeHistory();go('interpret');mwToast('해석 창에 옮겨 놨어. 누구와의 대화인지 고르고 해석해 줘');
+    document.querySelector('#conversation').value=m.content;if(window.setSpeaker)window.setSpeaker('said');closeHistory();go('interpret');mwToast('해석 창에 옮겨 놨어. “내가 한 말”로 골라 뒀어');
   }
 });
 function chatLogText(){
@@ -524,7 +539,7 @@ document.querySelector('#saveChat').addEventListener('click',()=>{
 async function sendText(text){
   text=String(text).trim();if(!text||chatPending)return;
   chatPending=true;
-  const shown=(latestAssistant()||{}).content||'';
+  const shown=answerCurrent.classList.contains('thinking')?'':answerCurrent.textContent;   // 지금 보이던 문구가 위로 밀려 올라간다
   mwMessages.push({role:'user',content:text,time:Date.now()});writeJSON(MW_STORE_KEY,mwMessages);
   setAnswer({current:'이야기를 듣고 있어…',old:shown,thinking:true});   // 방금까지 보이던 답변은 위로 밀려 올라간다
   if(historyBackdrop.classList.contains('open'))renderHistory();
@@ -621,7 +636,7 @@ document.querySelector('#clearAllData').addEventListener('click',()=>{
  mwMessages=[];mwProfile={nickname:'',avatar:''};renderAnswerStack();renderProfile();renderProfileHistory();
  document.querySelector('#profileStatus').textContent='저장된 정보를 초기화했어.';
 });
-renderAnswerStack();renderProfile();renderProfileHistory();
+showGreeting(false);renderProfile();renderProfileHistory();
 
 
 /* ===== 해석 내용 페이지 · 이미지 글자 가져오기 ===== */
@@ -631,6 +646,29 @@ const toastEl=document.querySelector('.toast');let toastTimer;
 const say=m=>{if(!toastEl)return;toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2600);};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* 해석할 말: 내가 들은 말(해석 + 답장 추천) / 내가 한 말(상대에게 어떻게 들릴지, 답장 추천 없음) */
+let speaker='heard';
+const COPY={
+  heard:{note:'상대가 한 말의 뜻을 풀어 주고, 답장도 추천해 줄게.',ph:"예: 친구가 '너 요즘 바쁘네?'라고 했는데 어떤 의미인지 모르겠어.",mood:'그 말을 들었을 때 마음은 어땠어?'},
+  said:{note:'내가 한 말이 상대에게 어떻게 들릴지 알려 줄게. 답장 추천은 없어.',ph:"예: 내가 '응 좀 정신없어'라고 답했는데 상대에게 어떻게 들렸을까?",mood:'그 말을 하고 나서 마음은 어땠어?'}
+};
+function setSpeaker(m){
+  speaker=m;
+  $('#speakerSeg').querySelectorAll('.seg').forEach(b=>{const on=b.dataset.speaker===m;b.classList.toggle('selected',on);b.setAttribute('aria-checked',on);});
+  $('#speakerNote').textContent=COPY[m].note;$('#conversation').placeholder=COPY[m].ph;$('#moodTitle').textContent=COPY[m].mood;
+}
+$('#speakerSeg').addEventListener('click',e=>{const b=e.target.closest('.seg');if(b)setSpeaker(b.dataset.speaker);});
+window.setSpeaker=setSpeaker;
+/* 해석한 말만 골라서 결과 맨 위에 띄운다 ("상대:"/"나:" 표시가 있으면 해당 줄만) */
+function focusWords(convo,who){
+  const lines=convo.split('\n').map(s=>s.trim()).filter(Boolean);
+  const me=l=>/^나\s*[:：]/.test(l),other=l=>/^(상대방|상대)\s*[:：]/.test(l);
+  let pick=lines;
+  if(lines.some(l=>me(l)||other(l)))pick=lines.filter(who==='said'?me:other);
+  if(!pick.length)pick=lines;
+  return pick.map(l=>l.replace(/^(나|상대방|상대)\s*[:：]\s*/,'')).join(' ');
+}
 
 /* 로고 → 홈 */
 $('#brandHome').addEventListener('click',e=>{e.preventDefault();go('home');});
@@ -686,6 +724,7 @@ const stage=$('#anStage'),video=$('#anVideo'),caption=$('#anCaption'),content=$(
 let run=0,ctrl=null;
 const FINAL_H=232;
 const inputs=()=>({
+  speaker,
   conversation:$('#conversation').value.trim(),
   relation:(document.querySelector('#relationChoices .choice.selected')||{textContent:''}).textContent.trim(),
   mood:$('#moodValue').textContent.trim(),focus:$('#focusValue').textContent.trim(),
@@ -740,7 +779,7 @@ window.startAnalysis=async()=>{
   const sp=settle();
   await wait(reduce?0:600);
   if(my!==run)return;
-  render(result.ok?result.data:null,payload.conversation,timedOut?'응답이 너무 늦어요.':result.error);
+  render(result.ok?result.data:null,payload.conversation,timedOut?'응답이 너무 늦어요.':result.error,payload.speaker);
   await sp;
 };
 
@@ -754,20 +793,20 @@ async function copyText(s){
   try{await navigator.clipboard.writeText(s);return true;}
   catch(_){const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}a.remove();return ok;}
 }
-function render(d,convo,err){
+function render(d,convo,err,who){
   let i=0;const sec=h=>`<section class="an-sec" style="--i:${i++}">${h}</section>`;
   const actions=`<div class="an-actions"><button class="primary" data-act="edit" type="button">대화 수정하고 다시 해석　→</button><button class="secondary-btn" data-act="home" type="button">홈</button></div>`;
   let html='';
   if(!d){
     html=sec(`<div class="result-card an-error"><b>해석을 가져오지 못했어</b><p>지금은 해석을 가져오지 못했어. 잠시 후 다시 시도해 줘.<small>${escHTML(err==='network'?'인터넷 연결을 확인해 줘.':(err||''))}</small></p></div>`)+sec(actions);
   }else{
-    html+=sec(`<div class="an-head"><div class="eyebrow">RESULT</div><h1>이런 뜻일 수 있어</h1><p class="sub">단정하기보다 가능성으로 읽어 봤어.</p></div>`);
+    {const f=focusWords(convo,who),clip=f.length>150?f.slice(0,150).trim()+'…':f,fz=clip.length<=24?28:clip.length<=60?23:clip.length<=110?19:16;
+      html+=sec(`<div class="an-words"><div class="an-eyebrow">${who==='said'?'내가 한 말':'내가 들은 말'}</div><div class="an-quote" style="font-size:calc(${fz}px*var(--ts,1))">“${escHTML(clip)}”</div></div>`);}
     if(d.summary||d.tags.length)html+=sec((d.summary?`<div class="an-summary">${escHTML(d.summary)}</div>`:'')+(d.tags.length?`<div class="an-tags">${d.tags.map(t=>`<span class="an-tag t-${escHTML(t.tone)}"><i></i>${escHTML(t.label)}</span>`).join('')}</div>`:''));
     html+=sec(`<div class="an-title">대화 하이라이트 <small>${d.highlights.length?'표시된 말을 눌러 봐':'눈에 띄는 표현을 찾지 못했어'}</small></div><div class="an-convo" id="anConvo">${marked(convo,d.highlights)}</div>`+(d.highlights.length?`<div class="an-notes">${d.highlights.map((h,k)=>`<div class="an-note" data-n="${k+1}"><b>${k+1}</b><div><strong>${escHTML(h.quote)}</strong><br>${escHTML(h.note)}</div></div>`).join('')}</div>`:''));
-    if(d.mine&&d.mine.length)html+=sec(`<div class="an-title">내 말은 이렇게 들렸을 수 있어 <small>상대 입장에서 읽어 봤어</small></div>`+d.mine.map((x,k)=>`<div class="an-mine"><div class="an-mine-q"><span class="an-me">나</span><span>${escHTML(x.quote)}</span></div><div class="an-mine-heard"><i class="t-${escHTML(x.tone)}"></i><span>${escHTML(x.heard)}</span></div>${x.better?`<div class="an-better"><div><small>이렇게 말하면 더 좋아</small><p>${escHTML(x.better)}</p></div><button class="an-copy" data-copy-mine="${k}" type="button">복사</button></div>`:''}</div>`).join(''));
-    else if(!/(^|\n)\s*나\s*[:：]/.test(convo))html+=sec(`<div class="an-hint">대화에 “나:”로 내 말을 적어 주면, 내 말이 상대에게 어떻게 들릴지도 해석하고 더 좋은 말을 추천해 줄게.</div>`);
-    if(d.possibilities.length)html+=sec(`<div class="an-title">읽을 수 있는 가능성</div>`+d.possibilities.map((p,k)=>`<div class="result-card"><b>가능성 ${k+1} · ${escHTML(p.title)}</b><p>${escHTML(p.detail)}</p></div>`).join(''));
-    if(d.replies.length)html+=sec(`<div class="an-title">이렇게 답해 볼까? <small>눌러서 복사해 가</small></div>`+d.replies.map((r,k)=>`<div class="an-reply"><div class="an-reply-top"><span class="an-style">${escHTML(r.style)}</span><button class="an-copy" data-copy="${k}" type="button">복사</button></div><p>${escHTML(r.text)}</p></div>`).join(''));
+    if(who==='said'&&d.mine&&d.mine.length)html+=sec(`<div class="an-title">내 말은 이렇게 들렸을 수 있어 <small>상대 입장에서 읽어 봤어</small></div>`+d.mine.map((x,k)=>`<div class="an-mine"><div class="an-mine-q"><span class="an-me">나</span><span>${escHTML(x.quote)}</span></div><div class="an-mine-heard"><i class="t-${escHTML(x.tone)}"></i><span>${escHTML(x.heard)}</span></div>${x.better?`<div class="an-better"><div><small>이렇게 말하면 더 좋아</small><p>${escHTML(x.better)}</p></div><button class="an-copy" data-copy-mine="${k}" type="button">복사</button></div>`:''}</div>`).join(''));
+    if(d.possibilities.length)html+=sec(`<div class="an-title">${who==='said'?'이렇게 받아들일 수 있어':'읽을 수 있는 가능성'}</div>`+d.possibilities.map((p,k)=>`<div class="result-card"><b>가능성 ${k+1} · ${escHTML(p.title)}</b><p>${escHTML(p.detail)}</p></div>`).join(''));
+    if(who!=='said'&&d.replies.length)html+=sec(`<div class="an-title">이렇게 답해 볼까? <small>눌러서 복사해 가</small></div>`+d.replies.map((r,k)=>`<div class="an-reply"><div class="an-reply-top"><span class="an-style">${escHTML(r.style)}</span><button class="an-copy" data-copy="${k}" type="button">복사</button></div><p>${escHTML(r.text)}</p></div>`).join(''));
     html+=sec(actions);
   }
   content.innerHTML=html;content.hidden=false;
